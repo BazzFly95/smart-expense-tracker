@@ -1,5 +1,7 @@
 # Smart Expense Tracker
 
+[![tests](https://github.com/BazzFly95/smart-expense-tracker/actions/workflows/tests.yml/badge.svg)](https://github.com/BazzFly95/smart-expense-tracker/actions/workflows/tests.yml)
+
 A console application to manage personal income and expenses, written in Python.
 Data is stored locally in a CSV file. No external services and no accounts.
 
@@ -24,7 +26,7 @@ Data is stored locally in a CSV file. No external services and no accounts.
 ## Installation
 
 ```bash
-git clone https://github.com/<your-user>/smart-expense-tracker.git
+git clone https://github.com/BazzFly95/smart-expense-tracker.git
 cd smart-expense-tracker
 ```
 
@@ -126,6 +128,8 @@ python -m pytest
 
 Use `python -m pytest -v` to see each test by name.
 The tests use temporary folders and never touch your real `data/` folder.
+They also run automatically on GitHub Actions on Windows, Linux and macOS with
+Python 3.12, 3.13 and 3.14.
 
 ## Project structure
 
@@ -166,3 +170,7 @@ smart-expense-tracker/
   is not accepted. The app will refuse to open it rather than risk losing data.
 - Close the CSV in other programs before saving: on Windows, an open file cannot
   be replaced. The app tells you when this happens.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
