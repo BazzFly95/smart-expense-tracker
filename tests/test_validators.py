@@ -33,6 +33,12 @@ def test_parse_amount_valid(text, expected):
     assert parse_amount(text) == expected
 
 
+@pytest.mark.parametrize("text, expected", [("12", "12.00"), ("7.5", "7.50"), ("3,25", "3.25")])
+def test_parse_amount_always_has_two_decimals(text, expected):
+    # Decimal("12") == Decimal("12.00") is True, so we compare the text form.
+    assert str(parse_amount(text)) == expected
+
+
 @pytest.mark.parametrize(
     "text",
     [

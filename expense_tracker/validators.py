@@ -35,7 +35,8 @@ def parse_amount(text: str) -> Decimal:
         raise ValidationError("The amount must be greater than zero.")
     if amount > MAX_AMOUNT:
         raise ValidationError(f"The amount cannot be greater than {MAX_AMOUNT}.")
-    return amount
+    # Always keep exactly 2 decimals: "12" -> 12.00, "7.5" -> 7.50
+    return amount.quantize(Decimal("0.01"))
 
 
 def parse_category(text: str) -> str:
