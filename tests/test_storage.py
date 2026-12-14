@@ -123,6 +123,18 @@ def test_non_utf8_file_raises_storage_error(tmp_path):
         load_transactions(path)
 
 
+def test_save_permission_error_gives_friendly_hint(tmp_path, monkeypatch, sample_transactions):
+    # On Windows this happens when the CSV is open in Excel.
+    def locked(source, destination):
+        raise PermissionError(13, "Access denied")
+
+    monkeypatch.setattr("expense_tracker.storage.os.replace", locked)
+    with pytest.raises(StorageError, match="open in another program") as info:
+        save_transactions(tmp_path / "transactions.csv", sample_transactions)
+    assert ".tmp" not in str(info.value)  # no confusing temp-file paths
+    assert list(tmp_path.glob("*.tmp")) == []
+
+
 def test_save_to_a_folder_path_raises_storage_error(tmp_path):
     # A folder with the file's name exists, so it cannot be replaced by a file.
     path = tmp_path / "transactions.csv"

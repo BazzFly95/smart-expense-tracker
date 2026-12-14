@@ -21,6 +21,7 @@ from expense_tracker.tracker import (
     sort_by_date,
 )
 from expense_tracker.validators import (
+    MAX_CATEGORY_LENGTH,
     ValidationError,
     parse_amount,
     parse_category,
@@ -31,6 +32,7 @@ from expense_tracker.validators import (
 
 CANCEL_WORD = "cancel"
 BAR_WIDTH = 20  # characters of the bar that represents 100%
+CAT_WIDTH = MAX_CATEGORY_LENGTH  # the longest category always fits in its column
 
 MENU = """
 ========== SMART EXPENSE TRACKER ==========
@@ -147,7 +149,14 @@ class ExpenseTrackerApp:
             for warning in result.warnings:
                 self.output(f"Warning: {warning}")
             backup = self.data_path.with_name(self.data_path.name + ".bak")
-            shutil.copy2(self.data_path, backup)
+            try:
+                # copyfile (unlike copy2) fails if `backup` is a folder instead of
+                # silently copying the file inside it.
+                shutil.copyfile(self.data_path, backup)
+            except OSError as error:
+                self.output(f"Could not create a backup ({backup.name}): {error.strerror or error}")
+                self.output("To protect your data the app will close. The file was not modified.")
+                return False
             self.output(f"A copy of the original file was saved as {backup.name}")
         return True
 
@@ -224,11 +233,12 @@ class ExpenseTrackerApp:
         if not transactions:
             self.output("No transactions yet.")
             return
-        self.output(f"{'Date':<10}  {'Type':<7}  {'Category':<18}  {'Amount':>14}  Description")
-        self.output("-" * 70)
+        header = f"{'Date':<10}  {'Type':<7}  {'Category':<{CAT_WIDTH}}  {'Amount':>14}  Description"
+        self.output(header)
+        self.output("-" * len(header))
         for t in transactions:
             self.output(
-                f"{t.date.isoformat():<10}  {t.type.value:<7}  {t.category:<18}  "
+                f"{t.date.isoformat():<10}  {t.type.value:<7}  {t.category:<{CAT_WIDTH}}  "
                 f"{format_signed(t.signed_amount):>14}  {t.description}"
             )
 
@@ -240,6 +250,6 @@ class ExpenseTrackerApp:
         for s in stats:
             bar = "#" * round(s.percentage / 100 * BAR_WIDTH)
             self.output(
-                f"{s.category:<18} {format_money(s.total):>14}  {s.percentage:>5}%  "
+                f"{s.category:<{CAT_WIDTH}} {format_money(s.total):>14}  {s.percentage:>5}%  "
                 f"{bar:<{BAR_WIDTH}}  ({s.count})"
             )

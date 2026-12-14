@@ -117,5 +117,11 @@ def save_transactions(path: Path, transactions: list[Transaction]) -> None:
             # Clean up the temporary file if anything went wrong.
             Path(temp_name).unlink(missing_ok=True)
             raise
+    except PermissionError as error:
+        # On Windows this usually means the CSV is open in Excel or another program.
+        raise StorageError(
+            f"Permission denied when saving {path.name}. If the file is open "
+            "in another program (e.g. Excel), close it and try again."
+        ) from error
     except OSError as error:
-        raise StorageError(f"Could not save {path}: {error}") from error
+        raise StorageError(f"Could not save {path.name}: {error.strerror or error}") from error

@@ -222,6 +222,39 @@ def test_corrupted_rows_show_warning_and_create_backup(tmp_path):
     assert backup.read_text(encoding="utf-8") == original
 
 
+def test_backup_failure_stops_app_without_crash(tmp_path, monkeypatch):
+    def broken_copy(source, destination):
+        raise PermissionError("access denied")
+
+    monkeypatch.setattr(cli.shutil, "copyfile", broken_copy)
+    path = tmp_path / "transactions.csv"
+    original = HEADER + "broken,line\n"
+    path.write_text(original, encoding="utf-8")
+    code, console, _ = run_app(tmp_path, ["0"])
+    assert code == 1
+    assert "Could not create a backup" in console.text
+    assert path.read_text(encoding="utf-8") == original
+
+
+def test_backup_name_taken_by_a_folder(tmp_path):
+    # Real file system case: copying onto a folder must fail, not copy "inside" it.
+    path = tmp_path / "transactions.csv"
+    path.write_text(HEADER + "broken,line\n", encoding="utf-8")
+    (tmp_path / "transactions.csv.bak").mkdir()
+    code, console, _ = run_app(tmp_path, ["0"])
+    assert code == 1
+    assert "Could not create a backup" in console.text
+    assert list((tmp_path / "transactions.csv.bak").iterdir()) == []
+
+
+def test_long_category_keeps_table_aligned(tmp_path):
+    _, console, _ = run_app(tmp_path, ["2", "10", "x" * 30, "", "", "4", "0"])
+    header = next(line for line in console.lines if line.startswith("Date ") and "Amount" in line)
+    row = next(line for line in console.lines if line.startswith("2026-"))
+    # The amount must end in the same column as the "Amount" title.
+    assert row.index("-10.00") + len("-10.00") == header.index("Amount") + len("Amount")
+
+
 def test_unexpected_error_does_not_crash_app(tmp_path, monkeypatch):
     def explode(transactions):
         raise RuntimeError("boom")
