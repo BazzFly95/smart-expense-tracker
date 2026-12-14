@@ -8,8 +8,9 @@ __pycache__/
 # pytest cache
 .pytest_cache/
 
-# User data: personal finances should never be uploaded to GitHub
-data/*.csv
+# User data (CSV, backups...): personal finances should never be uploaded to GitHub
+data/*
+!data/.gitkeep
 
 # Editor / OS files
 .vscode/
